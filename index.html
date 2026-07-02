@@ -8,87 +8,84 @@
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
+    margin: 0 auto;
     font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     padding: 16px;
     max-width: 1100px;
-    margin: 0 auto;
   }
   h1 { font-size: 18px; margin: 0 0 4px; }
   .hint { color: #888; font-size: 12px; margin: 0 0 16px; }
-  .controls {
-    display: grid;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
+  .controls { display: grid; gap: 10px; margin-bottom: 16px; }
   label { display: block; font-weight: 600; margin-bottom: 4px; }
   label small { font-weight: 400; color: #888; }
   input[type="text"], textarea {
-    width: 100%;
-    padding: 8px 10px;
-    font: inherit;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: Canvas;
-    color: CanvasText;
+    width: 100%; padding: 8px 10px; font: inherit;
+    border: 1px solid #ccc; border-radius: 6px;
+    background: Canvas; color: CanvasText;
   }
   textarea { resize: vertical; min-height: 52px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   button {
-    padding: 8px 16px;
-    font: inherit;
-    font-weight: 600;
-    border: 1px solid #4676d0;
-    background: #4676d0;
-    color: #fff;
-    border-radius: 6px;
-    cursor: pointer;
+    padding: 8px 16px; font: inherit; font-weight: 600;
+    border: 1px solid #4676d0; background: #4676d0; color: #fff;
+    border-radius: 6px; cursor: pointer;
   }
   button.secondary { background: transparent; color: inherit; border-color: #ccc; }
   button:active { transform: translateY(1px); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip {
-    font-size: 12px;
-    padding: 3px 8px;
-    border: 1px solid #ccc;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    font-weight: 400;
+    font-size: 12px; padding: 3px 8px; border: 1px solid #ccc;
+    border-radius: 999px; background: transparent; color: inherit;
+    cursor: pointer; font-weight: 400;
   }
-  .frame-wrap {
-    border: 2px dashed #bbb;
-    border-radius: 8px;
-    padding: 8px;
-    min-height: 320px;
+
+  /* Панель флага Permissions-Policy */
+  .flag-panel {
+    border: 1px solid #ccc; border-radius: 8px; padding: 12px 14px;
+    margin-bottom: 16px; background: rgba(128,128,128,.06);
   }
+  .flag-title { font-weight: 600; margin: 0 0 8px; font-size: 13px; }
+  .flag-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .flag-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .flag-state {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700;
+    padding: 2px 10px; border-radius: 999px; font-size: 12px;
+  }
+  .flag-state.on  { background: #1f8a4c; color: #fff; }
+  .flag-state.off { background: #b23b3b; color: #fff; }
+  .flag-live {
+    margin-top: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; color: #888; word-break: break-all;
+  }
+  .flag-live.ok  { color: #1f8a4c; }
+  .flag-live.no  { color: #b23b3b; }
+
+  .frame-wrap { border: 2px dashed #bbb; border-radius: 8px; padding: 8px; min-height: 320px; }
   .frame-meta {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    color: #888;
-    margin-bottom: 8px;
-    word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    color: #888; margin-bottom: 8px; word-break: break-all;
   }
-  iframe {
-    width: 100%;
-    height: 420px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: #fff;
-  }
+  iframe { width: 100%; height: 420px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
   code { background: rgba(128,128,128,.15); padding: 1px 4px; border-radius: 3px; }
 </style>
 </head>
 <body>
   <h1>PNA / Permissions-Policy iframe tester</h1>
   <p class="hint">
-    Задаёт атрибут <code>allow</code> на <code>&lt;iframe&gt;</code>. Полезно для проверки
-    <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/local-network" target="_blank" rel="noopener"><code>local-network</code></a>
-    (Private Network Access) и других политик. Обратите внимание: делегирование через
-    <code>allow=</code> работает только когда родитель сам обладает политикой (заголовок
-    <code>Permissions-Policy</code> ответа).
+    Задаёт атрибут <code>allow</code> на <code>&lt;iframe&gt;</code> и управляет заголовком ответа
+    <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/local-network" target="_blank" rel="noopener"><code>Permissions-Policy: local-network</code></a>.
+    Заголовок ставит сервер (Caddy) по куке — тумблер ниже переключает куку и перезагружает страницу.
   </p>
+
+  <section class="flag-panel">
+    <p class="flag-title">Заголовок ответа хост-страницы</p>
+    <div class="flag-row">
+      <span class="flag-code">Permissions-Policy: local-network=(self)</span>
+      <span class="flag-state off" id="flagState">…</span>
+      <button type="button" id="toggleFlag" class="secondary">переключить</button>
+    </div>
+    <div class="flag-live" id="flagLive">проверяю фактический заголовок…</div>
+  </section>
 
   <div class="controls">
     <div>
@@ -129,6 +126,55 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+
+  /* ---- Флаг Permissions-Policy (кука lna) ---- */
+  const flagState = $('flagState');
+  const flagLive = $('flagLive');
+
+  function getCookie(name) {
+    return document.cookie.split('; ').find(r => r.startsWith(name + '='))?.split('=').slice(1).join('=');
+  }
+  function flagOn() { return getCookie('lna') === 'on'; }
+
+  function renderFlag() {
+    const on = flagOn();
+    flagState.textContent = on ? 'ON' : 'OFF';
+    flagState.className = 'flag-state ' + (on ? 'on' : 'off');
+    $('toggleFlag').textContent = on ? 'выключить' : 'включить';
+  }
+
+  $('toggleFlag').addEventListener('click', () => {
+    if (flagOn()) {
+      document.cookie = 'lna=; path=/; max-age=0; SameSite=Lax';
+    } else {
+      document.cookie = 'lna=on; path=/; max-age=31536000; SameSite=Lax';
+    }
+    location.reload(); // заголовок ставится сервером на новый запрос
+  });
+
+  // Живая проверка: что реально отдаёт сервер прямо сейчас (тем же origin-запросом).
+  function checkLiveHeader() {
+    fetch(location.href, { method: 'GET', cache: 'no-store' })
+      .then(r => {
+        const h = r.headers.get('permissions-policy');
+        if (h) {
+          flagLive.textContent = 'сервер отдаёт → Permissions-Policy: ' + h;
+          flagLive.className = 'flag-live ok';
+        } else {
+          flagLive.textContent = 'сервер НЕ отдаёт заголовок Permissions-Policy';
+          flagLive.className = 'flag-live no';
+        }
+      })
+      .catch(e => {
+        flagLive.textContent = 'не удалось проверить заголовок: ' + e;
+        flagLive.className = 'flag-live';
+      });
+  }
+
+  renderFlag();
+  checkLiveHeader();
+
+  /* ---- iframe tester ---- */
   const urlEl = $('url');
   const allowEl = $('allow');
   const sandboxEl = $('sandbox');
@@ -136,7 +182,6 @@
   const viewport = $('viewport');
   const meta = $('meta');
 
-  // chips append policy to the allow textarea
   $('chips').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-add]');
     if (!btn) return;
@@ -147,9 +192,7 @@
     allowEl.value = parts.join('; ');
   });
 
-  sandboxEl.addEventListener('change', () => {
-    sandboxValEl.disabled = !sandboxEl.checked;
-  });
+  sandboxEl.addEventListener('change', () => { sandboxValEl.disabled = !sandboxEl.checked; });
 
   function normalizeUrl(raw) {
     let u = raw.trim();
@@ -158,6 +201,13 @@
       u = 'https://' + u;
     }
     return u;
+  }
+
+  function describe(iframe, url, allow) {
+    const attrs = [`src="${url}"`];
+    if (allow) attrs.push(`allow="${allow}"`);
+    if (iframe.hasAttribute('sandbox')) attrs.push(`sandbox="${iframe.getAttribute('sandbox')}"`);
+    return `<iframe ${attrs.join(' ')}>`;
   }
 
   function apply() {
@@ -172,22 +222,11 @@
     if (allow) iframe.setAttribute('allow', allow);
     if (sandboxEl.checked) iframe.setAttribute('sandbox', sandboxValEl.value.trim());
 
-    iframe.addEventListener('load', () => {
-      meta.textContent = describe(iframe, url, allow) + '  ✔ load';
-    });
-    iframe.addEventListener('error', () => {
-      meta.textContent = describe(iframe, url, allow) + '  ✖ error';
-    });
+    iframe.addEventListener('load', () => { meta.textContent = describe(iframe, url, allow) + '  ✔ load'; });
+    iframe.addEventListener('error', () => { meta.textContent = describe(iframe, url, allow) + '  ✖ error'; });
 
     viewport.appendChild(iframe);
     meta.textContent = describe(iframe, url, allow) + '  … loading';
-  }
-
-  function describe(iframe, url, allow) {
-    const attrs = [`src="${url}"`];
-    if (allow) attrs.push(`allow="${allow}"`);
-    if (iframe.hasAttribute('sandbox')) attrs.push(`sandbox="${iframe.getAttribute('sandbox')}"`);
-    return `<iframe ${attrs.join(' ')}>`;
   }
 
   $('apply').addEventListener('click', apply);
@@ -195,8 +234,6 @@
     viewport.innerHTML = '';
     meta.textContent = 'Фрейм очищен.';
   });
-
-  // Enter в поле адреса = применить
   urlEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
 </script>
 </body>

@@ -2,6 +2,10 @@
 	root * /srv
 	file_server
 
-	# Родительская политика — без неё iframe allow="local-network ..." нечего делегировать.
-	header Permissions-Policy "local-network=(self)"
+	# Флаг Permissions-Policy: local-network=(self) — включается кукой lna=on.
+	# Куку ставит тумблер в интерфейсе (index.html) и перезагружает страницу;
+	# на перезагрузке Caddy видит куку и добавляет заголовок в ответ.
+	# Матчим точное значение токена куки, а не подстроку (чтобы lna=onx не срабатывал).
+	@lna_on header_regexp Cookie `(^|;\s?)lna=on(;|$)`
+	header @lna_on Permissions-Policy "local-network=(self)"
 }
