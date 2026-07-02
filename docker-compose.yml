@@ -1,0 +1,21 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: pna-tester
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Домен, на который Caddy получит сертификат Let's Encrypt.
+      # Для теста по IP/localhost без HTTPS поставь: SITE_ADDRESS=:80
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./index.html:/srv/index.html:ro
+      - caddy_data:/data      # сертификаты, сохраняются между перезапусками
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

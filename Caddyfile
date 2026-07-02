@@ -1,0 +1,7 @@
+{$SITE_ADDRESS} {
+	root * /srv
+	file_server
+
+	# Родительская политика — без неё iframe allow="local-network ..." нечего делегировать.
+	header Permissions-Policy "local-network=(self)"
+}

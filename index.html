@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PNA / Permissions-Policy iframe tester</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .hint { color: #888; font-size: 12px; margin: 0 0 16px; }
+  .controls {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  label small { font-weight: 400; color: #888; }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: Canvas;
+    color: CanvasText;
+  }
+  textarea { resize: vertical; min-height: 52px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    padding: 8px 16px;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid #4676d0;
+    background: #4676d0;
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button.secondary { background: transparent; color: inherit; border-color: #ccc; }
+  button:active { transform: translateY(1px); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12px;
+    padding: 3px 8px;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-weight: 400;
+  }
+  .frame-wrap {
+    border: 2px dashed #bbb;
+    border-radius: 8px;
+    padding: 8px;
+    min-height: 320px;
+  }
+  .frame-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+  iframe {
+    width: 100%;
+    height: 420px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+  }
+  code { background: rgba(128,128,128,.15); padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <h1>PNA / Permissions-Policy iframe tester</h1>
+  <p class="hint">
+    Задаёт атрибут <code>allow</code> на <code>&lt;iframe&gt;</code>. Полезно для проверки
+    <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/local-network" target="_blank" rel="noopener"><code>local-network</code></a>
+    (Private Network Access) и других политик. Обратите внимание: делегирование через
+    <code>allow=</code> работает только когда родитель сам обладает политикой (заголовок
+    <code>Permissions-Policy</code> ответа).
+  </p>
+
+  <div class="controls">
+    <div>
+      <label for="url">Адрес для айфрейма <small>(src)</small></label>
+      <input type="text" id="url" placeholder="https://example.com или http://localhost:8080" value="https://example.com">
+    </div>
+
+    <div>
+      <label for="allow">Значение атрибута <code>allow</code> <small>(через <code>;</code>)</label>
+      <textarea id="allow" placeholder='local-network *; camera (self)'>local-network *</textarea>
+      <div class="chips" id="chips" style="margin-top:6px">
+        <button type="button" class="chip" data-add="local-network *">local-network *</button>
+        <button type="button" class="chip" data-add="local-network 'self'">local-network 'self'</button>
+        <button type="button" class="chip" data-add="local-network (self &quot;https://example.com&quot;)">local-network (self "…")</button>
+        <button type="button" class="chip" data-add="camera *">camera *</button>
+        <button type="button" class="chip" data-add="microphone *">microphone *</button>
+        <button type="button" class="chip" data-add="geolocation *">geolocation *</button>
+        <button type="button" class="chip" data-add="clipboard-read *">clipboard-read *</button>
+        <button type="button" class="chip" data-add="fullscreen *">fullscreen *</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label style="margin:0"><input type="checkbox" id="sandbox"> добавить <code>sandbox</code></label>
+      <input type="text" id="sandboxVal" placeholder="allow-scripts allow-same-origin allow-forms" value="allow-scripts allow-same-origin allow-forms" style="flex:1; min-width:200px" disabled>
+    </div>
+
+    <div class="row">
+      <button type="button" id="apply">Применить</button>
+      <button type="button" class="secondary" id="clear">Очистить фрейм</button>
+    </div>
+  </div>
+
+  <div class="frame-wrap">
+    <div class="frame-meta" id="meta">Фрейм ещё не создан.</div>
+    <div id="viewport"></div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const urlEl = $('url');
+  const allowEl = $('allow');
+  const sandboxEl = $('sandbox');
+  const sandboxValEl = $('sandboxVal');
+  const viewport = $('viewport');
+  const meta = $('meta');
+
+  // chips append policy to the allow textarea
+  $('chips').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn) return;
+    const val = btn.dataset.add;
+    const cur = allowEl.value.trim();
+    const parts = cur ? cur.split(';').map(s => s.trim()).filter(Boolean) : [];
+    if (!parts.includes(val)) parts.push(val);
+    allowEl.value = parts.join('; ');
+  });
+
+  sandboxEl.addEventListener('change', () => {
+    sandboxValEl.disabled = !sandboxEl.checked;
+  });
+
+  function normalizeUrl(raw) {
+    let u = raw.trim();
+    if (!u) return '';
+    if (!/^[a-z]+:\/\//i.test(u) && !u.startsWith('about:') && !u.startsWith('data:')) {
+      u = 'https://' + u;
+    }
+    return u;
+  }
+
+  function apply() {
+    const url = normalizeUrl(urlEl.value);
+    const allow = allowEl.value.trim();
+
+    viewport.innerHTML = '';
+    if (!url) { meta.textContent = 'Укажите адрес.'; return; }
+
+    const iframe = document.createElement('iframe');
+    iframe.src = url;
+    if (allow) iframe.setAttribute('allow', allow);
+    if (sandboxEl.checked) iframe.setAttribute('sandbox', sandboxValEl.value.trim());
+
+    iframe.addEventListener('load', () => {
+      meta.textContent = describe(iframe, url, allow) + '  ✔ load';
+    });
+    iframe.addEventListener('error', () => {
+      meta.textContent = describe(iframe, url, allow) + '  ✖ error';
+    });
+
+    viewport.appendChild(iframe);
+    meta.textContent = describe(iframe, url, allow) + '  … loading';
+  }
+
+  function describe(iframe, url, allow) {
+    const attrs = [`src="${url}"`];
+    if (allow) attrs.push(`allow="${allow}"`);
+    if (iframe.hasAttribute('sandbox')) attrs.push(`sandbox="${iframe.getAttribute('sandbox')}"`);
+    return `<iframe ${attrs.join(' ')}>`;
+  }
+
+  $('apply').addEventListener('click', apply);
+  $('clear').addEventListener('click', () => {
+    viewport.innerHTML = '';
+    meta.textContent = 'Фрейм очищен.';
+  });
+
+  // Enter в поле адреса = применить
+  urlEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
+</script>
+</body>
+</html>
